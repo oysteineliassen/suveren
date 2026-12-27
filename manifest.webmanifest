@@ -1,0 +1,38 @@
+{
+ "id": "./",
+ "name": "Suveren",
+ "short_name": "Suveren",
+ "description": "Allmektig. Udødelig. Fast ansatt i Kronhavn kommune. 18+",
+ "lang": "nb",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#120e12",
+ "theme_color": "#120e12",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "./ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "./ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "./ikon-maske.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
