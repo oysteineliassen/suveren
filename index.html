@@ -29,6 +29,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <style>
 .scr{position:fixed;inset:0;display:flex;flex-direction:column;z-index:20;padding:calc(18px + var(--t)) calc(22px + var(--r)) calc(20px + var(--b)) calc(22px + var(--l))}
 #menu{justify-content:flex-end;background:linear-gradient(180deg,#120e1200 30%,#120e12a8 72%,#120e12ee)}
+.vers{font-size:15px;opacity:.85;margin-top:6px}.vers b{font-weight:700;font-variant-numeric:tabular-nums}
+.ny{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px 0 18px;background:var(--blood);color:var(--bone);font-weight:700;font-size:17px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%)}.ny[hidden]{display:none}.ny:disabled{background:#3a3036}.ny:active{filter:brightness(1.25)}
+#menu .ny{position:absolute;top:calc(18px + env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left))}
 #menu h1{margin:0;font:900 min(7vw,24vh)/.86 Anybody,Impact,sans-serif;font-stretch:150%;letter-spacing:-.045em;color:var(--bone);margin-left:-.05em;white-space:nowrap}
 
 #menu p{margin:14px 0 18px;max-width:min(34em,52vw);font-size:17px;text-wrap:balance}
@@ -50,6 +53,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button class="btn" id="bSet1">Innstillinger</button><button class="btn" id="bInst" hidden>Installer spillet</button>
   </div>
   <div class="note">18+. Grov vold, blod og avrevne kroppsdeler. Best liggende, med lyd. <span id="nett"></span></div>
+  <div class="vers">Versjon <b>2.5</b></div>
+  <button class="ny" hidden></button>
 </section>
 
 <style>
@@ -153,7 +158,7 @@ body.pc #touch .tb,body.pc #stick{display:none}
 input[type=range]{width:100%;height:44px;accent-color:var(--blood);margin:0}
 </style>
 <section id="pause" class="scr" hidden><div class="in">
-  <h2 id="pT">Pause</h2><div id="pStat"></div>
+  <h2 id="pT">Pause</h2><div id="pStat"></div><div class="vers">Versjon <b>2.5</b></div><button class="ny" style="margin-top:12px" hidden></button>
   <div class="row" style="margin-top:16px"><button class="btn p" id="bRes">Fortsett</button><button class="btn" id="bSkip">Hopp over oppdraget</button><button class="btn" id="bFull">Fullskjerm</button><button class="btn" id="bQuit">Til menyen</button></div>
   <h3>Arbeidsplan</h3><ul id="plan"></ul>
   <h3>Lønnstrinn <span id="pPts"></span></h3><div class="up" id="ups"></div>
@@ -179,7 +184,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blood);margin:0}
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; b.hidden = false; }); addEventListener('appinstalled', () => { b.hidden = true; n.textContent = 'Installert. Åpne spillet fra hjemskjermen.'; });
   b.addEventListener('click', async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; b.hidden = true; });
   if (/iPhone|iPad/.test(navigator.userAgent) && !app) n.textContent = 'Installer: Del-knappen, så «Legg til på Hjem-skjerm».';
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { if (app) n.textContent = 'Virker uten nett.'; }).catch(e => console.warn('sw', e));
+  if ('serviceWorker' in navigator) {
+    // Nye versjoner lastes ned i bakgrunnen. Når alt er på plass, vises flagget, og et trykk bytter versjon med en gang.
+    const F = document.querySelectorAll('.ny'), vis = (t, klar) => { for (const f of F) { f.hidden = !t; f.textContent = t || ''; f.disabled = !klar; } }; let reg = null, nr = '', trykket = false, sist = 0;
+    const flagg = () => { if (!reg || trykket) return; const v = nr && nr !== '2.5' ? ' ' + nr : ''; if (reg.waiting) vis('Ny versjon' + v + ', oppdater', true); else if (reg.installing && navigator.serviceWorker.controller) vis('Henter ny versjon' + v + ' …', false); else vis(''); };
+    const folg = w => w && w.addEventListener('statechange', flagg);
+    const sjekk = async () => { if (!reg || Date.now() - sist < 15e3) return; sist = Date.now(); try { nr = (await (await fetch('./versjon.json?t=' + Date.now(), { cache: 'no-store' })).json()).v; } catch (e) {} try { await reg.update(); } catch (e) {} flagg(); };
+    for (const f of F) f.addEventListener('click', () => { if (!reg?.waiting) return; trykket = true; vis('Oppdaterer …', false); reg.waiting.postMessage('oppdater'); });
+    const hadde = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (trykket || hadde && document.getElementById('menu').hidden === false) location.reload(); });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(r => { reg = r; folg(r.installing); r.addEventListener('updatefound', () => { folg(r.installing); flagg(); }); flagg(); sjekk(); setInterval(sjekk, 10 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) sjekk(); }); return navigator.serviceWorker.ready; }).then(() => { if (app) n.textContent = 'Virker uten nett.'; }).catch(e => console.warn('sw', e));
+  }
 }
 </script>
 <script type="module">
